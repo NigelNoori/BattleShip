@@ -48,7 +48,7 @@ jobs:
           git clone --depth 1 --branch 1.3.0 https://github.com/oatpp/oatpp.git /tmp/oatpp
           git clone --depth 1 --branch 1.3.0 https://github.com/oatpp/oatpp-swagger.git /tmp/oatpp-swagger
           for lib in oatpp oatpp-swagger; do
-            cmake -S /tmp/$lib -B /tmp/$lib/build -DCMAKE_BUILD_TYPE=Release -DOATPP_BUILD_TESTS=OFF
+            cmake -S /tmp/$lib -B /tmp/$lib/build -DCMAKE_BUILD_TYPE=Release -DOATPP_BUILD_TESTS=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5
             cmake --build /tmp/$lib/build -j"$(nproc)"
             sudo cmake --install /tmp/$lib/build
           done
