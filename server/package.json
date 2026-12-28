@@ -1,0 +1,15 @@
+{
+  "name": "battleship-api",
+  "version": "1.0.0",
+  "description": "Node.js API for BattleShip: SQLite match history and leaderboard, AI opponents, and a proxy to the C++ game server.",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test --disable-warning=ExperimentalWarning test/*.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
