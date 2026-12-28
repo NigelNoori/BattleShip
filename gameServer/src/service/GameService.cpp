@@ -50,11 +50,13 @@ char GameService::getChar(const std::vector<std::string>& board, int row, int co
 }
 
 int GameService::getShipSize(const std::string& shipName) const {
+  // Keep in sync with model/ShipCatalog.cpp (the shop catalog).
   if (shipName == "Carrier") return 5;
   if (shipName == "Battleship") return 4;
   if (shipName == "Cruiser") return 3;
   if (shipName == "Submarine") return 3;
-  if (shipName == "Destroyer") return 2;
+  if (shipName == "Destroyer") return 3;
+  if (shipName == "Patrol") return 2;
   return 1;
 }
 
