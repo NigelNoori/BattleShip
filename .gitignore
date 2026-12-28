@@ -55,3 +55,15 @@ obj/
 # Eclipse files
 .project
 .settings
+
+# BattleShip build output and local data
+gameServer/gameServer
+randomAiServer/randomAiServer
+centerAiServer/centerAiServer
+sweepAiServer/sweepAiServer
+gameServer/profiles.txt
+node_modules/
+web/dist/
+*.db
+*.db-shm
+*.db-wal
