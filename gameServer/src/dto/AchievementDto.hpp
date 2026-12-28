@@ -17,4 +17,10 @@ DTO_FIELD(Boolean, perfectVictory);
 
 #include OATPP_CODEGEN_END(DTO)
 
+// Also expose the DTOs in battleship::game::dto, which is where the controller and
+// GameService look for them (the services use the global names).
+namespace battleship { namespace game { namespace dto {
+using ::AchievementDto;
+}}}
+
 #endif
