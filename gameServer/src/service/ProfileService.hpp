@@ -8,14 +8,15 @@
 namespace battleship { namespace game { namespace service {
 
 class ProfileService {
-private:
-  static constexpr const char* PROFILES_FILE = "profiles.txt";
-
+public:
   struct ProfileRecord {
     std::string name;
     int wins;
     int losses;
   };
+
+private:
+  static constexpr const char* PROFILES_FILE = "profiles.txt";
 
   std::vector<ProfileRecord> loadAll() const;
   void saveAll(const std::vector<ProfileRecord>& profiles) const;
