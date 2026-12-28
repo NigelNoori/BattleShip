@@ -1,102 +1,36 @@
-# ShapeREST
-This is an example of a REST application that uses the microservice architecture and Oat++.
+# Battleship: REST microservices in C++
 
-![](images/architecture.png "ShapeREST Architecture")
+A Battleship game that runs in the browser ("Naval Command" UI) and is backed by a REST game server plus three AI opponent services. The servers are written in C++ with [Oat++](https://oatpp.io/), and a small Python proxy serves the web page.
 
-## Compiling
-1. Run `make servers`
+## Architecture
 
-## Start Servers
-1. Run `shapeServer/shapeServer`
-1. Run `coneServer/coneServer`
-1. Run `circleServer/circleServer`
+| Part | Folder / file | What it does |
+|---|---|---|
+| Game server | `gameServer/` | Ship placement, firing, hit / destroy / winner detection, game stats and reset. Also acts as a gateway to the AI services. |
+| Random AI | `randomAiServer/` | Suggests the next shot at random. |
+| Center AI | `centerAiServer/` | Suggests shots starting from the center of the board. |
+| Sweep AI | `sweepAiServer/` | Suggests shots by sweeping across the board. |
+| Web UI | `index.html` | Single-page Battleship interface that talks to the game server. |
+| Proxy | `proxy.py` | Serves `index.html` and forwards `/api/*` to the game server with CORS headers. |
 
-You could also go into the sub-directories and run the executables.
+## Build
 
-## Accessing Endpoints
-The following URLs will take you to pages that are created by the `ENDPOINT_INFO` sections in the respective `Controller.cpp` files.
+You need `g++` and Oat++ 1.3.0 with oatpp-swagger installed under `/usr/local` (the include and library paths are set at the top of each service's Makefile). Then run `make servers` in the repo root to build all four servers. `make clean` removes the binaries.
 
-These URLs can be used to test your REST endpoints (and that is what we will have you do in the demos)
+## Run
 
-There are also direct links (using `GET`) for specific queries to the three different servers.
+Start the game server and the three AI servers from their folders. To play in the browser, run `python3 proxy.py` and open `http://localhost:8080`. The game server address the proxy forwards to is the `GAME_SERVER` constant at the top of `proxy.py`; set it to the port your game server listens on. `demo.sh` shows the same API with curl and expects the game server on `localhost:8000`.
 
-## ShapeServer
-### Using SwaggerUI page
-1. Go to [http://localhost:8000/swagger/ui](http://localhost:8000/swagger/ui)
-1. Click on the `GET` button for the `/circle/area/{radius}` REST endpoint.
-1. Click `Try it out` (button on the right side).
-1. Enter a number into the `radius` textbox.
-1. Click `Execute`
-1. See what the server response is:
-   1. `200: OK` shows the JSON response with the computed area.
-   1. `500 Server Error` means the `circleServer` is not running.
-1. Continue exploring the other REST endpoints.
+## REST API (game server)
 
-### Direct Queries
-#### Circle Area (using ShapeServer)
-1. Go to [http://localhost:8000/circle/area/3](http://localhost:8000/circle/area/3)
-1. See the direct JSON response for the area of circle with a radius of 3.
-#### Circle Perimeter (using ShapeServer)
-1. Go to [http://localhost:8000/circle/perimeter/4](http://localhost:8000/circle/perimeter/4)
-1. See the direct JSON response for the perimeter of circle with a radius of 4.
-#### Cone Area (using ShapeServer)
-1. Go to [http://localhost:8000/cone/area/2/3](http://localhost:8000/cone/area/2/3)
-1. See the direct JSON response for the area of cone with a radius of 2 and height of 3.
-#### Cone Volume (using ShapeServer)
-1. Go to [http://localhost:8000/cone/volume/2/3](http://localhost:8000/cone/volume/2/3)
-1. See the direct JSON response for the volume of cone with a radius of 2 and height of 3.
+Core: `GET /game/state`, `POST /game/place`, `POST /game/fire`, `GET /game/winner`.
 
-## Circle Service
-### Using SwaggerUI page
-1. Go to [http://localhost:8001/swagger/ui](http://localhost:8001/swagger/ui)
-1. Click on the `GET` button for the `/circle` REST endpoint.
-1. Click `Try it out` (button on the right side).
-1. Enter a number into the `radius` textbox.
-1. Click `Execute`
-1. See what the server response is:
-   1. `200: OK` shows the JSON response with the computed area.
-   1. `500 Server Error` means the circleServer is not running.
-1. Change the `equation` dropdown to `perimeter`
-1. Click `Execute`
-1. See what the server response is.
-1. Click on the POST button for the `/circle` REST endpoint.
-1. Click `Try it out` (button on the right side).
-1. Change the number for `radius` value in the JSON message.
-1. Click `Execute`
-1. See what the server response is.
-1. Change the `equation` value to `perimeter` in the JSON message.
-1. Click `Execute`
-1. See what the server response is.
+Extras: `GET /game/ships/{player}/health`, `GET /game/ships/{player}/destroyed`, `GET /game/current-player`, `GET /game/stats`, `POST /game/reset`, `DELETE /game/ship/{player}/{row}/{col}`.
 
-### Direct Queries
-#### Circle Area (GET only)
-1. Go to [http://localhost:8001/circle?equation=area&radius=3](http://localhost:8001/circle?equation=area&radius=3)
-1. See the direct JSON response for the area of circle with a radius of 3.
-#### Circle Perimeter (GET only)
-1. Go to [http://localhost:8001/circle?equation=perimeter&radius=4](http://localhost:8001/circle?equation=perimeter&radius=4)
-1. See the direct JSON response for the perimeter of circle with a radius of 4.
+AI gateway: `GET /ai/random/shot`, `GET /ai/center/shot`, `GET /ai/sweep/shot`.
 
+Requests and responses are JSON. Invalid players, coordinates, request bodies and repeated shots return a 400 with a message.
 
-## Cone Service
-### Using SwaggerUI page
-1. Go to [http://localhost:8002/swagger/ui](http://localhost:8002/swagger/ui)
-1. Click on the GET button for the `/cone/area` REST endpoint.
-1. Click `Try it out` (button on the right side).
-1. Enter a number into the `radius` and `height`textboxes.
-1. Click `Execute`
-1. See what the server response is:
-   1. `200: OK` shows the JSON response with the computed area.
-   1. `500 Server Error` means the circleServer is not running.
-1. Click on the GET button for the `/cone/volume` REST endpoint.
-1. Click `Try it out` (button on the right side).
-1. Enter a number into the `radius` and `height`textboxes.
-1. Click `Execute`
-1. See what the server response is.
+## Notes
 
-### Direct Queries
-#### Cone Area (GET only)
-1. Go to [http://localhost:8002/cone/area?radius=1&height=2](http://localhost:8002/cone/area?radius=1&height=2)
-1. See the direct JSON response for the area of cone with a radius of 1 and height of 2.
-#### Cone Volume (GET only)
-1. Go to [http://localhost:8002/cone/volume?radius=3&height=4](http://localhost:8002/cone/volume?radius=3&height=4)
-1. See the direct JSON response for the volume of a cone with a radius of 2 and height of 4.
+This project started from the ShapeREST microservice example used in a university course, which is why some folders and build files still follow that layout. `EVOLUTION.md` lists how the text-based Battleship game was refactored into these services, and what was fixed along the way.
