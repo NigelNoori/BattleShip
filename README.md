@@ -1,36 +1,73 @@
-# Battleship: REST microservices in C++
+# BattleShip
 
-A Battleship game that runs in the browser ("Naval Command" UI) and is backed by a REST game server plus three AI opponent services. The servers are written in C++ with [Oat++](https://oatpp.io/), and a small Python proxy serves the web page.
+A full-stack Battleship game. A **React** front end talks to a **Node.js** API (with a **SQLite** match history and leaderboard), which sits in front of a **C++ (Oat++) REST game server** that owns the rules of the game.
 
-## Architecture
+```
+React + Vite (web/, :5173)  →  Node.js + Express + SQLite (server/, :3000)  →  C++ Oat++ game server (gameServer/, :8800)
+```
 
-| Part | Folder / file | What it does |
+## What you can do
+
+- Pick your name, an AI opponent (`random`, `center` or `sweep`) and buy a fleet with the in-game shop (20 point budget).
+- Place your ships by hand (click to place, toggle horizontal / vertical) or auto-place them.
+- Fight a turn-based battle on a 5×5 board, with a one-shot radar sweep.
+- Earn *Hot shot* (won in under 20 shots) and *Perfect victory* badges.
+- Every finished battle is saved to SQLite and shows up on the leaderboard.
+
+## Parts
+
+| Part | Folder | What it does |
 |---|---|---|
-| Game server | `gameServer/` | Ship placement, firing, hit / destroy / winner detection, game stats and reset. Also acts as a gateway to the AI services. |
-| Random AI | `randomAiServer/` | Suggests the next shot at random. |
-| Center AI | `centerAiServer/` | Suggests shots starting from the center of the board. |
-| Sweep AI | `sweepAiServer/` | Suggests shots by sweeping across the board. |
-| Web UI | `index.html` | Single-page Battleship interface that talks to the game server. |
-| Proxy | `proxy.py` | Serves `index.html` and forwards `/api/*` to the game server with CORS headers. |
+| Web app | `web/` | React 18 + Vite single-page app: setup / shop, ship placement, battle, leaderboard. |
+| API | `server/` | Node.js + Express. Stores matches in SQLite (`node:sqlite`), serves `/api/matches` and `/api/leaderboard`, implements the AI shot strategies, and proxies every other `/api/*` call to the C++ game server. Tested with `node:test`. |
+| Game server | `gameServer/` | C++ / Oat++ REST service: ship placement, firing, hit / destroy / winner detection, radar, achievements, profiles and the fleet shop. |
+| AI services | `randomAiServer/`, `centerAiServer/`, `sweepAiServer/` | Small Oat++ services on ports 8801–8803. They currently return fixed placeholder shots, so the real strategies live in `server/src/ai.js`. |
+| Original UI | `index.html`, `proxy.py` | The first, plain-HTML version of the interface and the Python proxy that serves it on port 8080. |
 
-## Build
+## Run it
 
-You need `g++` and Oat++ 1.3.0 with oatpp-swagger installed under `/usr/local` (the include and library paths are set at the top of each service's Makefile). Then run `make servers` in the repo root to build all four servers. `make clean` removes the binaries.
+You need `g++`, Oat++ 1.3.0 plus oatpp-swagger (installed under `/usr/local`, see the CI workflow for the exact steps), and Node.js 22.13 or newer.
 
-## Run
+```bash
+# 1. C++ servers
+make servers
+(cd randomAiServer && ./randomAiServer &)
+(cd centerAiServer && ./centerAiServer &)
+(cd sweepAiServer  && ./sweepAiServer  &)
+(cd gameServer     && ./gameServer     &)   # port 8800
 
-Start the game server and the three AI servers from their folders. To play in the browser, run `python3 proxy.py` and open `http://localhost:8080`. The game server address the proxy forwards to is the `GAME_SERVER` constant at the top of `proxy.py`; set it to the port your game server listens on. `demo.sh` shows the same API with curl and expects the game server on `localhost:8000`.
+# 2. Node.js API (port 3000)
+cd server && npm install && npm start
 
-## REST API (game server)
+# 3. React app (port 5173, proxies /api to the API)
+cd web && npm install && npm run dev
+```
 
-Core: `GET /game/state`, `POST /game/place`, `POST /game/fire`, `GET /game/winner`.
+Open <http://localhost:5173>. Configuration for the API: `PORT` (default 3000), `DB_FILE` (default `battleship.db`) and `GAME_SERVER_URL` (default `http://localhost:8800`).
 
-Extras: `GET /game/ships/{player}/health`, `GET /game/ships/{player}/destroyed`, `GET /game/current-player`, `GET /game/stats`, `POST /game/reset`, `DELETE /game/ship/{player}/{row}/{col}`.
+## Tests and CI
 
-AI gateway: `GET /ai/random/shot`, `GET /ai/center/shot`, `GET /ai/sweep/shot`.
+```bash
+cd server && npm test   # AI strategies, validation, SQLite leaderboard, proxy (against a stub game server)
+cd web && npm test      # board and fleet helpers
+```
 
-Requests and responses are JSON. Invalid players, coordinates, request bodies and repeated shots return a 400 with a message.
+GitHub Actions (`.github/workflows/ci.yml`) runs the API tests, the web tests and build, and builds all four C++ servers from source and smoke-tests them. A separate workflow runs Pylint on `proxy.py`.
+
+## API
+
+Owned by the Node.js server:
+
+| Endpoint | Description |
+|---|---|
+| `GET /api/health` | API status and whether the game server is reachable. |
+| `POST /api/matches` | Record a finished match (`player`, `strategy`, `won`, `shots`, `rounds`, `hotShot`, `perfectVictory`, `fleet`). |
+| `GET /api/matches?player=&limit=` | Match history, newest first. |
+| `GET /api/leaderboard` | Wins, losses, win rate and fewest shots in a win, per player. |
+| `GET /api/ai/{random,center,sweep}/shot` | The AI's next shot against the live board. |
+
+Forwarded to the game server (the `/api` prefix is stripped): `GET /game/state`, `POST /game/place`, `POST /game/fire`, `GET /game/winner`, `POST /game/radar`, `POST /game/reset`, `GET /game/stats`, `GET /game/achievements/{winner}`, `GET /game/ships/{player}/health`, `GET /game/ships/{player}/destroyed`, `DELETE /game/ship/{player}/{row}/{col}`, `GET|POST /profiles`, `POST /profiles/{name}/win|loss`, `GET /shop/catalog` and `POST /shop/buy`.
 
 ## Notes
 
-This project started from the ShapeREST microservice example used in a university course, which is why some folders and build files still follow that layout. `EVOLUTION.md` lists how the text-based Battleship game was refactored into these services, and what was fixed along the way.
+The C++ part started from the ShapeREST microservice example used in a university course, and `EVOLUTION.md` describes how the text-based Battleship game was refactored into services. The React app, the Node.js API and the SQLite layer were added later; the board is a fixed 5×5 because that is what the game server supports.
