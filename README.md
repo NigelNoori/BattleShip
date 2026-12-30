@@ -68,6 +68,10 @@ Owned by the Node.js server:
 
 Forwarded to the game server (the `/api` prefix is stripped): `GET /game/state`, `POST /game/place`, `POST /game/fire`, `GET /game/winner`, `POST /game/radar`, `POST /game/reset`, `GET /game/stats`, `GET /game/achievements/{winner}`, `GET /game/ships/{player}/health`, `GET /game/ships/{player}/destroyed`, `DELETE /game/ship/{player}/{row}/{col}`, `GET|POST /profiles`, `POST /profiles/{name}/win|loss`, `GET /shop/catalog` and `POST /shop/buy`.
 
+## Team and my role
+
+The C++ game (REST game server, AI services and browser UI) was built by a four-person university team; I was the team lead and front-end developer. The React app, the Node.js API, the SQLite layer and the CI workflow were added afterwards as my own extension.
+
 ## Notes
 
 The C++ part started from the ShapeREST microservice example used in a university course, and `EVOLUTION.md` describes how the text-based Battleship game was refactored into services. The React app, the Node.js API and the SQLite layer were added later; the board is a fixed 5×5 because that is what the game server supports.
